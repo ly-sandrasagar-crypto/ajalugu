@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajalooline Faktiparandaja</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --accent: #38bdf8;
+      --muted: #9ca3af;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0b1021, #111827 35%, #0b1021);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: min(900px, 100%);
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+      border-radius: 18px;
+      padding: 28px 28px 32px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    .label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .fact {
+      font-size: 18px;
+      line-height: 1.5;
+      margin: 6px 0 0;
+    }
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      font-size: 16px;
+      margin-top: 12px;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+    button {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #0b1021;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 15px;
+      transition: transform 120ms ease, opacity 120ms ease;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 15px;
+    }
+    .status.success { color: var(--success); }
+    .status.danger { color: var(--danger); }
+    .progress {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .summary {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    @media (max-width: 640px) {
+      .app { padding: 18px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Ajalooline Faktiparandaja</h1>
+    <p class="subtitle">Ajajoon on pahasti sassis. Pane 20–25 väidet õigeks enne kui 2 minutit läbi saab.</p>
+    <div class="row">
+      <span class="pill">Küsimus <span id="counter"></span></span>
+      <span class="pill">Punktid: <strong id="score">0</strong></span>
+      <span class="pill">Aega: <span class="timer" id="timer">02:00</span></span>
+    </div>
+
+    <div class="card">
+      <div class="label">Vale väide ajateljel</div>
+      <div id="fact" class="fact"></div>
+      <div class="label" style="margin-top:12px;">Vali õige parandus</div>
+      <div id="options" class="actions" style="margin-top:6px; flex-direction:column; align-items:flex-start;"></div>
+      <div class="actions" style="margin-top:8px;">
+        <button id="skip" class="ghost">Jäta vahele</button>
+        <button id="restart" class="ghost">Alusta uuesti</button>
+      </div>
+      <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="summary">
+      • Õige valik = +1 punkt. <br>
+      • 2 minutit küsimuse kohta. Aeg otsas? Läheb edasi. <br>
+      • Küsimused on lihtsamad ja valikvastustega. <br>
+      • Pro tip: mõtle ajatelje peale — mis juhtus tegelikult?
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        wrong: "Berliini müür langes 2000ndatel.",
+        answer: "9. novembril 1989.",
+        options: ["9. novembril 1989.", "3. oktoobril 2005.", "1. jaanuaril 1995."]
+      },
+      {
+        wrong: "Ameerika iseseisvus kuulutati 1800ndatel.",
+        answer: "4. juulil 1776.",
+        options: ["4. juulil 1776.", "14. juulil 1789.", "1. jaanuaril 1800."]
+      },
+      {
+        wrong: "Esimene mehitatud Kuul käik oli 1979.",
+        answer: "20. juulil 1969 (Apollo 11).",
+        options: ["20. juulil 1969 (Apollo 11).", "12. aprillil 1961.", "1. jaanuaril 1975."]
+      },
+      {
+        wrong: "Euro tuli käibele 1990ndate alguses.",
+        answer: "Euro sularaha tuli 1. jaanuaril 2002.",
+        options: ["Euro sularaha tuli 1. jaanuaril 2002.", "Euro tuli 1991.", "Euro tuli 2010."]
+      },
+      {
+        wrong: "II maailmasõda algas 1945.",
+        answer: "Algas 1. septembril 1939.",
+        options: ["Algas 1. septembril 1939.", "Algas 11. novembril 1918.", "Algas 7. detsembril 1941."]
+      },
+      {
+        wrong: "Eesti kuulutas iseseisvuse 1991 esmakordselt.",
+        answer: "Esmakordselt 24. veebruaril 1918.",
+        options: ["Esmakordselt 24. veebruaril 1918.", "24. veebruaril 1991.", "20. augustil 2004."]
+      },
+      {
+        wrong: "Eesti Vabadussõda lõppes 1934.",
+        answer: "Lõppes 2. veebruaril 1920 (Tartu rahu).",
+        options: ["Lõppes 2. veebruaril 1920 (Tartu rahu).", "Lõppes 24. veebruaril 1918.", "Lõppes 1940."]
+      },
+      {
+        wrong: "Euroopa katk ehk Must Surm oli 1700ndatel.",
+        answer: "14. sajandil, alates 1347.",
+        options: ["14. sajandil, alates 1347.", "19. sajandil, alates 1820.", "11. sajandil, alates 1010."]
+      },
+      {
+        wrong: "Prantsuse revolutsioon toimus pärast 1900.",
+        answer: "Algas 1789. aastal.",
+        options: ["Algas 1789. aastal.", "Algas 1917. aastal.", "Algas 1815. aastal."]
+      },
+      {
+        wrong: "Vikingid jõudsid Ameerikasse pärast Kolumbust.",
+        answer: "Leif Erikson jõudis 1000 paiku.",
+        options: ["Leif Erikson jõudis 1000 paiku.", "Vikingid ei jõudnud Ameerikasse.", "See juhtus 1492."]
+      },
+      {
+        wrong: "Trükipress leiutati 1900ndatel.",
+        answer: "Gutenberg tegi trükipressi 1440 paiku.",
+        options: ["Gutenberg tegi trükipressi 1440 paiku.", "See sündis 1914.", "See sündis 1865."]
+      },
+      {
+        wrong: "Magna Carta kirjutati 1700ndatel.",
+        answer: "Allkirjastati 1215. aastal Inglismaal.",
+        options: ["Allkirjastati 1215. aastal Inglismaal.", "Allkirjastati 1776. aastal.", "Allkirjastati 1600. aastal."]
+      },
+      {
+        wrong: "Napoleon krooniti keisriks enne 1700.",
+        answer: "Napoleon krooniti 1804.",
+        options: ["Napoleon krooniti 1804.", "Napoleon krooniti 1789.", "Napoleonit ei kroonitud."]
+      },
+      {
+        wrong: "Renessanss algas 1900ndatel.",
+        answer: "Renessanss algas 14. sajandi Itaalias.",
+        options: ["Renessanss algas 14. sajandi Itaalias.", "Renessanss algas 19. sajandi Pariisis.", "Renessanss algas 1776 Philadelphias."]
+      },
+      {
+        wrong: "Hiina müür tehti 2000ndatel ühe korraga.",
+        answer: "Ehitasid osadena 7.–16. sajandil.",
+        options: ["Ehitasid osadena 7.–16. sajandil.", "Tehti valmis 19. sajandil ühekorraga.", "Tehti valmis 21. sajandil."]
+      },
+      {
+        wrong: "Ristisõjad algasid 1500ndatel.",
+        answer: "Esimene ristisõda algas 1096.",
+        options: ["Esimene ristisõda algas 1096.", "Esimene ristisõda algas 1347.", "Esimene ristisõda algas 1500."]
+      },
+      {
+        wrong: "Külm sõda lõppes 1950.",
+        answer: "Vaibus 1989–1991 (müür, NSVL).",
+        options: ["Vaibus 1989–1991 (müür, NSVL).", "Lõppes 1950.", "Kestab tänaseni."]
+      },
+      {
+        wrong: "Vene oktoobrirevolutsioon oli 1945.",
+        answer: "Toimus oktoobris 1917.",
+        options: ["Toimus oktoobris 1917.", "Toimus 1945.", "Toimus 1905, sama mis 1917."]
+      },
+      {
+        wrong: "Antiikolümpia algas 1900ndatel.",
+        answer: "Antiikolümpia algas 776 eKr.",
+        options: ["Antiikolümpia algas 776 eKr.", "Antiikolümpia algas 1896.", "Antiikolümpia algas 1492."]
+      },
+      {
+        wrong: "Internet leiutati 1800ndatel.",
+        answer: "Arpanet (eelkäija) käivitati 1969.",
+        options: ["Arpanet (eelkäija) käivitati 1969.", "Internet valmis 1865.", "Internet tuli 2002."]
+      }
+    ];
+
+    const factEl = document.getElementById("fact");
+    const optionsEl = document.getElementById("options");
+    const statusEl = document.getElementById("status");
+    const timerEl = document.getElementById("timer");
+    const counterEl = document.getElementById("counter");
+    const scoreEl = document.getElementById("score");
+    const progressBar = document.getElementById("progress-bar");
+    const skipBtn = document.getElementById("skip");
+    const restartBtn = document.getElementById("restart");
+
+    let index = 0;
+    let score = 0;
+    let seconds = 120;
+    let tick;
+    let locked = false;
+
+    const fmt = (s) => s.toString().padStart(2, "0");
+    const normalize = (txt) =>
+      txt
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/[õöäü]/g, (c) => ({ "õ": "o", "ö": "o", "ä": "a", "ü": "u" }[c]))
+        .replace(/[^\w\s.-]/g, "");
+
+    function renderQuestion() {
+      if (index >= questions.length) {
+        endGame();
+        return;
+      }
+      const q = questions[index];
+      factEl.textContent = q.wrong;
+      counterEl.textContent = `${index + 1}/${questions.length}`;
+      statusEl.textContent = "";
+      statusEl.className = "status";
+      locked = false;
+      seconds = 120;
+      updateTimer();
+      updateProgress();
+      clearInterval(tick);
+      tick = setInterval(onTick, 1000);
+      renderOptions(q);
+    }
+
+    function onTick() {
+      seconds -= 1;
+      if (seconds <= 0) {
+        seconds = 0;
+        locked = true;
+        setOptionsEnabled(false);
+        nextQuestion("Aeg sai otsa. Liigume edasi.");
+      }
+      updateTimer();
+      updateProgress();
+    }
+
+    function updateTimer() {
+      timerEl.textContent = `${fmt(Math.floor(seconds / 60))}:${fmt(seconds % 60)}`;
+    }
+
+    function updateProgress() {
+      const used = 120 - seconds;
+      const pct = Math.min(100, (used / 120) * 100);
+      progressBar.style.width = `${pct}%`;
+    }
+
+    function renderOptions(q) {
+      optionsEl.innerHTML = "";
+      q.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.className = "ghost";
+        btn.style.width = "100%";
+        btn.style.textAlign = "left";
+        btn.addEventListener("click", () => checkAnswer(opt));
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(choice) {
+      if (locked) return;
+      locked = true;
+      setOptionsEnabled(false);
+      clearInterval(tick);
+      const q = questions[index];
+      const correct = normalize(choice) === normalize(q.answer);
+      if (correct) {
+        score += 1;
+        scoreEl.textContent = score;
+        nextQuestion("Õige! Väide parandatud.", true);
+      } else {
+        nextQuestion("Vale vastus. Liigume edasi.");
+      }
+    }
+
+    function setOptionsEnabled(enabled) {
+      Array.from(optionsEl.querySelectorAll("button")).forEach((btn) => {
+        btn.disabled = !enabled;
+      });
+    }
+
+    function nextQuestion(msg, wasCorrect = false) {
+      clearInterval(tick);
+      setOptionsEnabled(false);
+      if (msg) {
+        statusEl.textContent = msg;
+        statusEl.className = wasCorrect ? "status success" : "status";
+      }
+      setTimeout(() => {
+        index += 1;
+        renderQuestion();
+      }, 500);
+    }
+
+    function endGame() {
+      clearInterval(tick);
+      factEl.textContent = "Kõik väited said parandatud või vahele jäetud.";
+      statusEl.textContent = `Mäng läbi! Skoor: ${score} / ${questions.length}`;
+      statusEl.className = "status success";
+      skipBtn.disabled = true;
+    }
+
+    function restart() {
+      index = 0;
+      score = 0;
+      scoreEl.textContent = "0";
+      skipBtn.disabled = false;
+      renderQuestion();
+    }
+
+    skipBtn.addEventListener("click", () => nextQuestion("Jätsid vahele."));
+    restartBtn.addEventListener("click", restart);
+
+    restart();
+  </script>
+</body>
+</html>
+
